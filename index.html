@@ -4,24 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#060403">
+<meta name="theme-color" content="#0a0c11">
 <title>لوحة تحكم MT TIMES</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body style="padding-bottom:40px">
 <div id="app"><main class="wrap" id="root"></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="lib.js"></script>
+<script src="lib.js?v=5"></script>
 <script>
 (function(){
 'use strict';
 var M=window.MT,h=M.h,$=M.$,root=$('#root'),user=null,D=null,tab='live',draft={},tt=0,qsearch='';
-document.body.insertBefore(h('div',{id:'bg','aria-hidden':'true'},[h('div',{class:'img'}),h('div',{class:'shade'})]),document.body.firstChild);
 var KINDS={news:'news',photos:'photo',links:'link'};
-var TITLES={live:'المباشر',creators:'المبدعين',news:'الأخبار',photos:'الصور والمقاطع',quiz:'الأسئلة',chars:'الشخصيات',links:'الروابط',texts:'النصوص',general:'عام'};
+var TITLES={live:'المباشر',creators:'المبدعين',news:'الأخبار',photos:'الصور والمقاطع',quiz:'الأسئلة',links:'الروابط',texts:'النصوص',general:'عام'};
 var FIELDS={
   news:[['title','العنوان'],['date','التاريخ','date'],['body','التفاصيل','area'],['imp','خبر مهم (يظهر في الموقع)','check'],['media','صورة أو فيديو أو رابط يوتيوب','media']],
   photos:[['caption','الوصف'],['media','الصورة أو المقطع','media'],['date','التاريخ','date']],
@@ -166,45 +165,29 @@ function saveSettings(patch,btn){
   var q=st.id?M.sb.from('items').update({data:data,updated_at:new Date().toISOString()}).eq('id',st.id).select().single():M.sb.from('items').insert({kind:'settings',data:data}).select().single();
   return q.then(function(r){if(r.error)throw r.error;toast('تم الحفظ');return reload()}).catch(function(e){toast(errMsg(e),true)}).then(function(){if(btn)btn.disabled=false});
 }
-var DIFF=['سهل','متوسط','صعب','أسطوري'];
+var DIFF=['سهل','متوسط','صعب'];
 function quizEditor(item,idx){
-  var o=item.o||[],d={q:item.q||'',o1:o[0]||'',o2:o[1]||'',o3:o[2]||'',o4:o[3]||'',a:String((item.a|0)+1),e:item.e||'',d:String(item.d||2)};
+  var o=item.o||[],d={q:item.q||'',o1:o[0]||'',o2:o[1]||'',o3:o[2]||'',o4:o[3]||'',a:String((item.a|0)+1),e:item.e||'',d:String(Math.min(3,item.d||2)),img:item.img||''};
   var sel=h('select',{id:'qa'+idx},[1,2,3,4].map(function(n){return h('option',{value:String(n),text:'الجواب الصحيح: الخيار '+n,selected:String(n)===d.a})}));
   sel.addEventListener('change',function(){d.a=sel.value});
-  var dsel=h('select',{id:'qd'+idx},[1,2,3,4].map(function(n){return h('option',{value:String(n),text:'الصعوبة: '+DIFF[n-1],selected:String(n)===d.d})}));
+  var dsel=h('select',{id:'qd'+idx},[1,2,3].map(function(n){return h('option',{value:String(n),text:'الصعوبة: '+DIFF[n-1],selected:String(n)===d.d})}));
   dsel.addEventListener('change',function(){d.d=dsel.value});
   var save=h('button',{class:'btn primary sm',text:idx<0?'إضافة':'حفظ'}),acts=h('div',{class:'acts'},[save]);
   save.addEventListener('click',function(){
     var opts=[d.o1,d.o2,d.o3,d.o4].map(function(x){return (x||'').trim()});
     if(!d.q.trim()||opts.filter(Boolean).length<2||!opts[Number(d.a)-1]){toast('اكتب السؤال وخيارين على الأقل، والجواب الصحيح لازم يكون مكتوب',true);return}
-    var obj={q:d.q.trim(),o:opts.filter(Boolean),a:0,e:(d.e||'').trim(),d:Number(d.d)};obj.a=obj.o.indexOf(opts[Number(d.a)-1]);
+    var obj={q:d.q.trim(),o:opts.filter(Boolean),a:0,e:(d.e||'').trim(),d:Number(d.d)};if(M.safeUrl(d.img))obj.img=M.safeUrl(d.img);obj.a=obj.o.indexOf(opts[Number(d.a)-1]);
     saveSettings(function(data){var arr=(data.quiz||[]).slice();if(idx<0)arr.push(obj);else arr[idx]=obj;data.quiz=arr},save).then(function(){draft.quiz=false;draw()})});
   if(idx>=0){var del=h('button',{class:'btn danger sm',text:'حذف'});twoStep(del,'حذف',function(){saveSettings(function(data){var arr=(data.quiz||[]).slice();arr.splice(idx,1);data.quiz=arr},del)});acts.append(del)}
   else acts.append(h('button',{class:'btn sm',onclick:function(){draft.quiz=false;draw()},text:'إلغاء'}));
   var u='q'+idx+'-';
-  return h('div',{class:'row'},[fieldEl(['q','السؤال'],d,u),fieldEl(['o1','الخيار 1'],d,u),fieldEl(['o2','الخيار 2'],d,u),fieldEl(['o3','الخيار 3 (اختياري)'],d,u),fieldEl(['o4','الخيار 4 (اختياري)'],d,u),h('label',{},['الجواب الصحيح',sel]),h('label',{},['مستوى الصعوبة',dsel]),fieldEl(['e','شرح الجواب (يظهر بعد الإجابة)','area'],d,u),acts])}
+  return h('div',{class:'row'},[fieldEl(['q','السؤال'],d,u),fieldEl(['o1','الخيار 1'],d,u),fieldEl(['o2','الخيار 2'],d,u),fieldEl(['o3','الخيار 3 (اختياري)'],d,u),fieldEl(['o4','الخيار 4 (اختياري)'],d,u),h('label',{},['الجواب الصحيح',sel]),h('label',{},['مستوى الصعوبة',dsel]),fieldEl(['e','شرح الجواب (يظهر بعد الإجابة)','area'],d,u),fieldEl(['img','صورة للسؤال (اختياري)','media','img',1600],d,u),acts])}
 function quizTab(){
   var arr=(D.settings&&D.settings.quiz)||[];
-  var w=h('div',{class:'rows'},[h('p',{class:'muted2',text:'أسئلة السيرفر اللي تضيفها هنا تدخل في تحدي الأسئلة حسب المستوى اللي تختاره لها.'}),
+  var w=h('div',{class:'rows'},[h('p',{class:'muted2',text:'اللعبة فيها أسئلة دينية جاهزة (سهل ومتوسط وصعب). أي سؤال تضيفه هنا يدخل معها حسب المستوى اللي تختاره، وتقدر تضيف له صورة.'}),
     h('button',{class:'btn primary',type:'button',onclick:function(){draft.quiz=true;draw()},text:'+ إضافة سؤال'}),draft.quiz?quizEditor({},-1):null]);
   arr.forEach(function(it,i){w.append(quizEditor(it,i))});
   if(!arr.length&&!draft.quiz)w.append(h('p',{class:'muted2',text:'ما أضفت أسئلة بعد.'}));
-  return w}
-function charEditor(item,idx){
-  var d={name:item.name||'',img:item.img||''},u='ch'+idx+'-';
-  var save=h('button',{class:'btn primary sm',text:idx<0?'إضافة':'حفظ'}),acts=h('div',{class:'acts'},[save]);
-  save.addEventListener('click',function(){
-    if(!(d.name||'').trim()||!M.safeUrl(d.img)){toast('اكتب الاسم وارفع الصورة',true);return}
-    var obj={name:d.name.trim(),img:M.safeUrl(d.img)};
-    saveSettings(function(data){var arr=(data.chars||[]).slice();if(idx<0)arr.push(obj);else arr[idx]=obj;data.chars=arr},save).then(function(){draft.chars=false;draw()})});
-  if(idx>=0){var del=h('button',{class:'btn danger sm',text:'حذف'});twoStep(del,'حذف',function(){saveSettings(function(data){var arr=(data.chars||[]).slice();arr.splice(idx,1);data.chars=arr},del)});acts.append(del)}
-  else acts.append(h('button',{class:'btn sm',onclick:function(){draft.chars=false;draw()},text:'إلغاء'}));
-  return h('div',{class:'row'},[fieldEl(['name','اسم الشخصية'],d,u),fieldEl(['img','صورة الشخصية (واضحة وعالية الدقة)','media','img',1600],d,u),acts])}
-function charsTab(){
-  var arr=(D.settings&&D.settings.chars)||[];
-  var w=h('div',{class:'rows'},[h('p',{class:'muted2',text:'لعبة «مين هذي الشخصية؟» تستخدم الشخصيات اللي تضيفها هنا، مع صور المبدعين اللي لها صورة في تبويب المبدعين. تحتاج 4 صور على الأقل.'}),
-    h('button',{class:'btn primary',type:'button',onclick:function(){draft.chars=true;draw()},text:'+ إضافة شخصية'}),draft.chars?charEditor({},-1):null]);
-  arr.forEach(function(it,i){w.append(charEditor(it,i))});
   return w}
 function textsTab(){
   var t=Object.assign({},(D.settings&&D.settings.t)||{}),rows=[];
@@ -218,21 +201,21 @@ function general(){
   var st=D.settings||{},data=Object.assign({name:'MT TIMES',tag:'',alert:'',xhandle:'',xurl:'',bg:'',logo:''},st);
   var show=Object.assign({},st.show||{}),save=h('button',{class:'btn primary',text:'حفظ'});
   var checks=M.SECTIONS.map(function(s){var c=h('input',{type:'checkbox',id:'sh-'+s[0]});c.checked=show[s[0]]!==false;c.addEventListener('change',function(){show[s[0]]=c.checked});return h('label',{class:'ck'},[c,s[1]])});
-  save.addEventListener('click',function(){saveSettings(function(d){['name','tag','alert','xhandle','xurl','bg','logo'].forEach(function(k){d[k]=(data[k]||'').toString().trim()});d.show=show},save)});
+  save.addEventListener('click',function(){saveSettings(function(d){['name','tag','alert','xhandle','xurl','logo'].forEach(function(k){d[k]=(data[k]||'').toString().trim()});d.show=show},save)});
   return h('div',{class:'rows'},[h('div',{class:'row'},[
     fieldEl(['name','اسم الموقع'],data,'g-'),fieldEl(['tag','وصف قصير تحت العنوان (اتركه فاضي لإخفائه)'],data,'g-'),
     fieldEl(['alert','تنبيه عاجل (يظهر أعلى الموقع، اتركه فاضي لإخفائه)'],data,'g-'),
     fieldEl(['xhandle','اسم حساب X الظاهر (مثل @mttimes_)'],data,'g-'),fieldEl(['xurl','رابط حساب X (https://)'],data,'g-'),
-    fieldEl(['bg','صورة الخلفية (اتركها فاضية للخلفية الأصلية)','media','img',2400],data,'g-'),fieldEl(['logo','الشعار','media','img',600],data,'g-'),
+    fieldEl(['logo','الشعار','media','img',600],data,'g-'),
     h('div',{class:'rows',style:'gap:10px'},[h('b',{text:'الأقسام الظاهرة في الصفحة الرئيسية'})].concat(checks)),h('div',{class:'acts'},[save])])]);
 }
-var HELP={live:'شغّل «يبث الآن» قدام الاسم ويظهر في الموقع خلال حوالي 30 ثانية.',creators:'اضغط على اسم المبدع لتعديل رابط كيك وحساب X وصورته أو إخفائه.',quiz:'',chars:'',
+var HELP={live:'شغّل «يبث الآن» قدام الاسم ويظهر في الموقع خلال حوالي 30 ثانية.',creators:'اضغط على اسم المبدع لتعديل رابط كيك وحساب X وصورته أو إخفائه.',quiz:'',
   news:'الموقع يعرض فقط الأخبار المعلّمة «خبر مهم». الأخبار القديمة بدون علامة ما تظهر، وتقدر تحذفها من هنا.',photos:'اضغط «حفظ» بعد كل تعديل.',links:'تظهر في أسفل الصفحة الرئيسية.',texts:'',general:''};
 function draw(){
   var y=window.scrollY;root.textContent='';
   var tabs=h('div',{class:'tabs'},Object.keys(TITLES).map(function(k){return h('button',{type:'button','aria-pressed':String(tab===k),onclick:function(){tab=k;draw()},text:TITLES[k]})}));
   var body;
-  if(tab==='general')body=general();else if(tab==='live')body=liveTab();else if(tab==='creators')body=creatorsTab();else if(tab==='quiz')body=quizTab();else if(tab==='chars')body=charsTab();else if(tab==='texts')body=textsTab();
+  if(tab==='general')body=general();else if(tab==='live')body=liveTab();else if(tab==='creators')body=creatorsTab();else if(tab==='quiz')body=quizTab();else if(tab==='texts')body=textsTab();
   else{
     var list=D[tab]||[],blank=tab==='news'?{imp:true,date:M.today()}:tab==='photos'?{date:M.today()}:{};
     body=h('div',{class:'rows'},[h('button',{class:'btn primary',onclick:function(){draft[tab]=true;draw()},text:'+ إضافة'}),draft[tab]?editor(tab,blank):null].concat(list.map(function(it){return editor(tab,it)})));
