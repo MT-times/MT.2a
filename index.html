@@ -8,13 +8,14 @@
 <title>لوحة تحكم MT TIMES</title>
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body style="padding-bottom:40px"><script>document.documentElement.classList.add("js")</script>
 <div id="app"><main class="wrap" id="root"></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="lib.js?v=13"></script>
+<script src="lib.js?v=14"></script>
+<script src="scenes.js?v=14"></script>
 <script>
 (function(){
 'use strict';
@@ -197,11 +198,11 @@ function membersTab(){
       var det=h('details',{class:'cr'},[h('summary',{},[M.avatar({name:m.name,photo:m.photo},'sm'),h('span',{class:'nm',text:m.name}),h('span',{class:'muted2',text:(f?f.name:'طرف محذوف')+(m.role?' · '+m.role:'')}),!m.photo?h('span',{class:'muted2',text:'بدون صورة'}):null])]);
       var built=false;det.addEventListener('toggle',function(){if(det.open&&!built){built=true;det.append(memberEditor(m,false))}});list.append(det)})}
   fsel.addEventListener('change',function(){mfilter=fsel.value;fill()});s.addEventListener('input',function(){msearch=s.value;fill()});fill();
-  w.append(h('button',{class:'btn primary',type:'button',onclick:function(){draft.members=true;draw()},text:'+ إضافة عضو'}),draft.members?memberEditor({},true):null,
+  w.append(h('div',{class:'acts'},[h('button',{class:'btn primary',type:'button',onclick:function(){draft.members=true;draw()},text:'+ إضافة عضو'}),h('button',{class:'btn',type:'button',onclick:function(){rsub='factions';draft.factions=true;draw()},text:'+ طرف جديد'})]),draft.members?memberEditor({},true):null,
     h('div',{class:'acts'},[h('label',{style:'flex:1;min-width:150px'},['الطرف',fsel]),h('label',{style:'flex:2;min-width:180px'},['بحث',s])]),list);
   return w}
 function factionEditor(f,idx){
-  var d={name:f.name||'',color:f.color||M.FACTION_COLORS[idx>=0?idx%8:D.factions.length%8],desc:f.desc||''},u='f'+(f.id||'new')+'-';
+  var d={name:f.name||'',color:f.color||M.FACTION_COLORS[idx>=0?idx%8:D.factions.length%8],desc:f.desc||'',img:f.img||''},u='f'+(f.id||'new')+'-';
   var colorIn=h('input',{type:'color',id:u+'c',value:d.color});
   var sw=h('div',{class:'sw3'},M.FACTION_COLORS.map(function(c){var b=h('button',{type:'button','aria-label':c,style:'background:'+c,class:d.color===c?'on':''});
     b.addEventListener('click',function(){d.color=c;colorIn.value=c;Array.prototype.forEach.call(sw.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)})});return b}));
@@ -210,7 +211,7 @@ function factionEditor(f,idx){
   var save=h('button',{class:'btn primary sm',text:idx<0?'إضافة':'حفظ'}),acts=h('div',{class:'acts'},[save]);
   save.addEventListener('click',function(){
     if(!(d.name||'').trim()){toast('اكتب اسم الطرف',true);return}
-    var obj={id:f.id||newId('f'),name:d.name.trim(),color:d.color,desc:(d.desc||'').trim()};
+    var obj={id:f.id||newId('f'),name:d.name.trim(),color:d.color,desc:(d.desc||'').trim(),img:(d.img||'').trim()};
     saveSettings(function(data){var arr=(data.factions&&data.factions.length?data.factions:D.factions).slice();
       var i=arr.map(function(x){return x.id}).indexOf(obj.id);if(i<0)arr.push(obj);else arr[i]=obj;data.factions=arr},save).then(function(){if(idx<0)draft.factions=false;draw()})});
   if(idx>=0){var del=h('button',{class:'btn danger sm',text:'حذف'});
@@ -219,24 +220,24 @@ function factionEditor(f,idx){
       if(D.factions.length<2){toast('لازم يبقى طرف واحد على الأقل.',true);return}
       saveSettings(function(data){data.factions=(data.factions&&data.factions.length?data.factions:D.factions).filter(function(x){return x.id!==f.id})},del)});acts.append(del)}
   else acts.append(h('button',{class:'btn sm',onclick:function(){draft.factions=false;draw()},text:'إلغاء'}));
-  return h('div',{class:idx<0?'row':'body'},[fieldEl(['name','اسم الطرف (مثل: IAA)'],d,u),h('div',{},[h('b',{text:'اللون'}),sw]),fieldEl(['desc','وصف قصير (اختياري)','area'],d,u),acts])}
+  return h('div',{class:idx<0?'row':'body'},[fieldEl(['name','اسم الطرف (مثل: IAA)'],d,u),h('div',{},[h('b',{text:'اللون'}),sw]),fieldEl(['desc','وصف قصير (اختياري)','area'],d,u),fieldEl(['img','صورة الطرف (طولية وواضحة، تطلع على بطاقة الطرف)','media','img',1800],d,u),acts])}
 function factionsTab(){
-  var w=h('div',{class:'rows'},[h('button',{class:'btn primary',type:'button',onclick:function(){draft.factions=true;draw()},text:'+ إضافة طرف'}),draft.factions?factionEditor({},-1):null]);
+  var w=h('div',{class:'rows'},[h('p',{class:'muted2',text:'اضغط على اسم الطرف عشان تضيف له صورة أو تغيّر لونه. وزر «+ إضافة طرف» لأي طرف جديد.'}),h('button',{class:'btn primary',type:'button',onclick:function(){draft.factions=true;draw()},text:'+ إضافة طرف'}),draft.factions?factionEditor({},-1):null]);
   D.factions.forEach(function(f,i){
     var cnt=D.members.filter(function(m){return m.fid===f.id}).length;
-    var det=h('details',{class:'cr'},[h('summary',{},[h('span',{class:'av sm',style:'background:'+f.color+';border-color:'+f.color}),h('span',{class:'nm',text:f.name}),h('span',{class:'muted2',text:cnt+' عضو'})])]);
+    var det=h('details',{class:'cr'},[h('summary',{},[f.img?M.avatar({name:f.name,photo:f.img},'sm'):h('span',{class:'av sm',style:'background:'+f.color+';border-color:'+f.color}),h('span',{class:'nm',text:f.name}),h('span',{class:'muted2',text:cnt+' عضو'+(f.img?'':' · بدون صورة')})])]);
     var built=false;det.addEventListener('toggle',function(){if(det.open&&!built){built=true;det.append(factionEditor(f,i))}});w.append(det)});
   return w}
 function rosterTab(){
-  var sub=h('div',{class:'tabs'},[['members','الأعضاء'],['factions','الأطراف']].map(function(k){return h('button',{type:'button','aria-pressed':String(rsub===k[0]),onclick:function(){rsub=k[0];draw()},text:k[1]})}));
+  var sub=h('div',{class:'tabs'},[['members','الأعضاء'],['factions','الأطراف وصورها']].map(function(k){return h('button',{type:'button','aria-pressed':String(rsub===k[0]),onclick:function(){rsub=k[0];draw()},text:k[1]})}));
   return h('div',{class:'rows'},[sub,rsub==='members'?membersTab():factionsTab()])}
 
 /* ===== مشاهد التمثيل ===== */
 function fmtT(s){s=Number(s)||0;var m=Math.floor(s/60),r=s-m*60;return m+':'+(r<10?'0':'')+r.toFixed(1)}
 function parseT(v){v=String(v==null?'':v).trim().replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632)});if(!v)return NaN;
   if(v.indexOf(':')>-1){var p=v.split(':');return (parseFloat(p[0])||0)*60+(parseFloat(p[1])||0)}return parseFloat(v)}
-function sceneEditor(sc,idx){
-  var d=JSON.parse(JSON.stringify(sc||{}));d.title=d.title||'';d.series=d.series||'';d.desc=d.desc||'';d.cover=d.cover||'';d.video=d.video||'';d.roles=d.roles||[];d.segs=d.segs||[];
+function sceneEditor(sc,idx,hasRaw){
+  var d=JSON.parse(JSON.stringify(sc||{}));d.title=d.title||'';d.series=d.series||'';d.desc=d.desc||'';d.cover=d.cover||'';d.video=d.video||'';d.lang=d.lang||'ar';d.hide=!!d.hide;d.roles=d.roles||[];d.segs=d.segs||[];
   var u='sc'+idx+'-',box=h('div',{class:idx<0?'row':'body'}),rolesBox=h('div',{class:'rows'}),segsBox=h('div',{class:'rows'});
   function pv(){return box.querySelector('.prev video')}
   function roleSel(sg){var s=h('select',{'aria-label':'الدور'},d.roles.map(function(r){return h('option',{value:r.id,text:r.name||'(بدون اسم)',selected:sg.role===r.id})}));s.addEventListener('change',function(){sg.role=s.value});if(!sg.role&&d.roles[0]){sg.role=d.roles[0].id}return s}
@@ -247,7 +248,7 @@ function sceneEditor(sc,idx){
       nm.addEventListener('change',drawSegs);
       var hero=h('input',{type:'checkbox'});hero.checked=!!r.hero;hero.addEventListener('change',function(){r.hero=hero.checked});
       var del=h('button',{class:'btn danger sm',type:'button',text:'حذف',onclick:function(){if(d.segs.some(function(s){return s.role===r.id})){toast('احذف مقاطع هذا الدور أول.',true);return}d.roles.splice(i,1);drawRoles();drawSegs()}});
-      rolesBox.append(h('div',{class:'segrow'},[nm,h('div',{class:'acts'},[h('label',{class:'ck'},[hero,'دور بطولي']),del])]))})}
+      rolesBox.append(h('div',{class:'segrow'},[nm,fieldEl(['actor','اسم الممثل الأصلي (اختياري)'],r,u+'ra'+i+'-'),fieldEl(['photo','صورة الممثل','media','img',700],r,u+'rp'+i+'-'),h('div',{class:'acts'},[h('label',{class:'ck'},[hero,'دور بطولي']),del])]))})}
   function drawSegs(){
     segsBox.textContent='';
     d.segs.forEach(function(sg,i){
@@ -256,39 +257,44 @@ function sceneEditor(sc,idx){
       en.addEventListener('change',function(){var v=parseT(en.value);sg.e=isNaN(v)?null:v;if(sg.e!=null)en.value=fmtT(sg.e)});
       function take(which,inp){var v=pv();if(!v){toast('حمّل الفيديو أول (ارفعه أو الصق رابطه ثم اضغط حفظ)',true);return}sg[which]=Math.round(v.currentTime*10)/10;inp.value=fmtT(sg[which])}
       var line=h('textarea',{placeholder:'نص الحوار (اختياري، يظهر للاعب وقت التسجيل)',dir:'auto',style:'min-height:64px'});line.value=sg.line||'';line.addEventListener('input',function(){sg.line=line.value});
+      var tr=h('textarea',{placeholder:'الترجمة العربية تحت النص (اختياري)',dir:'auto',style:'min-height:52px'});tr.value=sg.tr||'';tr.addEventListener('input',function(){sg.tr=tr.value});
       var trySeg=h('button',{class:'btn sm',type:'button',text:'جرّب المقطع',onclick:function(){var v=pv();if(!v||sg.s==null||sg.e==null){toast('حدد البداية والنهاية وحمّل الفيديو',true);return}v.currentTime=sg.s;v.muted=false;v.play();var iv=setInterval(function(){if(v.currentTime>=sg.e||v.paused){clearInterval(iv);v.pause()}},50)}});
       var del=h('button',{class:'btn danger sm',type:'button',text:'حذف',onclick:function(){d.segs.splice(i,1);drawSegs()}});
       segsBox.append(h('div',{class:'segrow'},[h('b',{text:'المقطع '+(i+1)}),h('label',{},['الدور',roleSel(sg)]),
         h('div',{class:'g2'},[h('label',{},['من',h('div',{class:'timebox'},[st,h('button',{class:'btn sm',type:'button',text:'خذ',onclick:function(){take('s',st)}})])]),h('label',{},['إلى',h('div',{class:'timebox'},[en,h('button',{class:'btn sm',type:'button',text:'خذ',onclick:function(){take('e',en)}})])])]),
-        line,h('div',{class:'acts'},[trySeg,del])]))})}
+        line,tr,h('div',{class:'acts'},[trySeg,del])]))})}
   var save=h('button',{class:'btn primary sm',text:idx<0?'إضافة':'حفظ'}),acts=h('div',{class:'acts'},[save]);
   save.addEventListener('click',function(){
-    var roles=d.roles.map(function(r){return{id:r.id,name:(r.name||'').trim(),hero:!!r.hero}}),ids={};
+    var roles=d.roles.map(function(r){return{id:r.id,name:(r.name||'').trim(),actor:(r.actor||'').trim(),photo:(r.photo||'').trim(),hero:!!r.hero}}),ids={};
     if(!(d.title||'').trim()){toast('اكتب عنوان المشهد',true);return}
-    if(!M.safeUrl(d.video)){toast('حط رابط الفيديو أو ارفعه (https)',true);return}
     if(!roles.length||roles.some(function(r){return !r.name})){toast('أضف دور واحد على الأقل وسمّ كل الأدوار',true);return}
     roles.forEach(function(r){ids[r.id]=1});
-    var segs=d.segs.filter(function(s){return s.s!=null&&s.e!=null&&ids[s.role]}).map(function(s,i){return{id:s.id||('g'+(i+1)),role:s.role,s:Number(s.s),e:Number(s.e),line:(s.line||'').trim()}});
-    if(!segs.length||segs.some(function(s){return s.e<=s.s})){toast('كل مقطع لازم يكون له بداية ونهاية، والنهاية بعد البداية',true);return}
-    var obj={id:sc&&sc.id||newId('sc'),title:d.title.trim(),series:(d.series||'').trim(),desc:(d.desc||'').trim(),cover:(d.cover||'').trim(),video:d.video.trim(),roles:roles,segs:segs};
+    var bad=false;
+    var segs=d.segs.filter(function(s){return ids[s.role]&&((s.line||'').trim()||(s.s!=null&&s.e!=null))}).map(function(s,i){
+      var o={id:s.id||('g'+(i+1)),role:s.role,line:(s.line||'').trim(),tr:(s.tr||'').trim()};
+      if(s.s!=null&&s.e!=null){if(Number(s.e)<=Number(s.s))bad=true;o.s=Number(s.s);o.e=Number(s.e)}return o});
+    if(bad){toast('النهاية لازم تكون بعد البداية',true);return}
+    if(!segs.length){toast('أضف سطر واحد على الأقل',true);return}
+    var obj={id:sc&&sc.id||newId('sc'),lang:d.lang,hide:!!d.hide,title:d.title.trim(),series:(d.series||'').trim(),desc:(d.desc||'').trim(),cover:(d.cover||'').trim(),video:(d.video||'').trim(),roles:roles,segs:segs};
     saveSettings(function(data){var arr=(data.scenes||D.scenes||[]).slice();var i=arr.map(function(x){return x.id}).indexOf(obj.id);if(i<0)arr.push(obj);else arr[i]=obj;data.scenes=arr},save).then(function(){if(idx<0)draft.scene=false;draw()})});
-  if(idx>=0){var del=h('button',{class:'btn danger sm',text:'حذف المشهد'});twoStep(del,'حذف المشهد',function(){saveSettings(function(data){data.scenes=(data.scenes||D.scenes||[]).filter(function(x){return x.id!==sc.id})},del)});acts.append(del)}
+  if(idx>=0&&(!(sc&&sc.builtin)||hasRaw)){var del=h('button',{class:'btn danger sm',text:sc&&sc.builtin?'استرجاع الأصلي':'حذف المشهد'});twoStep(del,sc&&sc.builtin?'استرجاع الأصلي':'حذف المشهد',function(){saveSettings(function(data){data.scenes=(data.scenes||D.scenes||[]).filter(function(x){return x.id!==sc.id})},del)});acts.append(del)}
   else acts.append(h('button',{class:'btn sm',onclick:function(){draft.scene=false;draw()},text:'إلغاء'}));
   var addRole=h('button',{class:'btn sm',type:'button',text:'+ دور',onclick:function(){var n=d.roles.reduce(function(a,r){return Math.max(a,parseInt(String(r.id).replace(/\D/g,''),10)||0)},0)+1;d.roles.push({id:'r'+n,name:'',hero:false});drawRoles();drawSegs()}});
-  var addSeg=h('button',{class:'btn sm',type:'button',text:'+ مقطع',onclick:function(){if(!d.roles.length){toast('أضف دور أول',true);return}var last=d.segs[d.segs.length-1];d.segs.push({id:'g'+(d.segs.length+1),role:last?last.role:d.roles[0].id,s:last&&last.e!=null?last.e:0,e:null,line:''});drawSegs()}});
+  var addSeg=h('button',{class:'btn sm',type:'button',text:'+ سطر',onclick:function(){if(!d.roles.length){toast('أضف دور أول',true);return}var last=d.segs[d.segs.length-1];d.segs.push({id:'g'+(d.segs.length+1),role:last?last.role:d.roles[0].id,s:last&&last.e!=null?last.e:0,e:null,line:''});drawSegs()}});
   drawRoles();drawSegs();
-  box.append(fieldEl(['title','عنوان المشهد'],d,u),fieldEl(['series','اسم المسلسل أو الفيلم (اختياري)'],d,u),fieldEl(['desc','وصف قصير (اختياري)','area'],d,u),
-    fieldEl(['video','فيديو المشهد (يفضل MP4 بصيغة H.264، الحد 50 ميجا)','media','vid'],d,u),
-    fieldEl(['cover','صورة الغلاف (اختياري، وإلا ياخذ لقطة من الفيديو)','media','img',1600],d,u),
+  var lsel=h('select',{id:u+'lang'},[h('option',{value:'ar',text:'عربي',selected:d.lang==='ar'}),h('option',{value:'en',text:'إنجليزي (مع ترجمة)',selected:d.lang==='en'})]);lsel.addEventListener('change',function(){d.lang=lsel.value});
+  box.append(fieldEl(['hide','إخفاء المشهد من الموقع','check'],d,u),fieldEl(['title','عنوان المشهد'],d,u),fieldEl(['series','اسم المسلسل أو الفيلم'],d,u),h('label',{},['اللغة',lsel]),fieldEl(['desc','وصف قصير (اختياري)','area'],d,u),
+    fieldEl(['video','فيديو المقطع الأصلي (اختياري، MP4 بصيغة H.264، الحد 50 ميجا). اللاعبين يشوفونه قبل التمثيل. وإذا حددت وقت كل سطر تحت، يشتغل المشهد على الفيديو نفسه.','media','vid'],d,u),
+    fieldEl(['cover','غلاف المسلسل أو الفيلم','media','img',1600],d,u),
     h('div',{class:'row'},[h('b',{text:'الأدوار (الشخصيات)'}),rolesBox,h('div',{class:'acts'},[addRole])]),
-    h('div',{class:'row'},[h('b',{text:'المقاطع'}),h('p',{class:'muted2',text:'شغّل الفيديو فوق، وقف عند بداية الجملة واضغط «خذ» قدام «من»، وبعدها عند نهايتها واضغط «خذ» قدام «إلى». المقطع البطولي خله أطول.'}),segsBox,h('div',{class:'acts'},[addSeg])]),acts);
+    h('div',{class:'row'},[h('b',{text:'الأسطر (الحوار)'}),h('p',{class:'muted2',text:'اكتب كل سطر مع دوره وترجمته. وقت البداية والنهاية اختياري، وتحتاجه بس إذا تبي المشهد يشتغل على الفيديو. شغّل الفيديو فوق، وقف عند بداية الجملة واضغط «خذ» قدام «من»، وبعدها عند نهايتها واضغط «خذ» قدام «إلى». المقطع البطولي خله أطول.'}),segsBox,h('div',{class:'acts'},[addSeg])]),acts);
   return box}
 function stageTab(){
-  var arr=D.scenes||[];
+  var arr=M.allScenes(D.scenes),rawIds={};(D.scenes||[]).forEach(function(x){rawIds[x.id]=1});
   var w=h('div',{class:'rows'},[h('button',{class:'btn primary',type:'button',onclick:function(){draft.scene=true;draw()},text:'+ إضافة مشهد'}),draft.scene?sceneEditor(null,-1):null]);
   arr.forEach(function(sc,i){
-    var det=h('details',{class:'cr'},[h('summary',{},[h('span',{class:'nm',text:sc.title||'مشهد'}),h('span',{class:'muted2',text:(sc.roles||[]).length+' أدوار · '+(sc.segs||[]).length+' مقاطع'})])]);
-    var built=false;det.addEventListener('toggle',function(){if(det.open&&!built){built=true;det.append(sceneEditor(sc,i))}});w.append(det)});
+    var det=h('details',{class:'cr'},[h('summary',{},[h('span',{class:'nm',text:sc.title||'مشهد'}),h('span',{class:'muted2',text:(sc.hide?'مخفي · ':'')+(sc.series||'')+' · '+(sc.roles||[]).length+' أدوار · '+(sc.segs||[]).length+' سطر'+(M.safeUrl(sc.video)?' · فيه فيديو':'')})])]);
+    var built=false;det.addEventListener('toggle',function(){if(det.open&&!built){built=true;det.append(sceneEditor(sc,i,!!rawIds[sc.id]))}});w.append(det)});
   if(!arr.length&&!draft.scene)w.append(h('p',{class:'muted2',text:'ما أضفت مشاهد بعد. اضغط «إضافة مشهد».'}));
   return w}
 function textsTab(){
@@ -300,15 +306,19 @@ function textsTab(){
   save.addEventListener('click',function(){var out={};Object.keys(t).forEach(function(k){if((t[k]||'').trim())out[k]=t[k].trim()});saveSettings(function(data){data.t=out},save)});
   return h('div',{class:'rows'},[h('p',{class:'muted2',text:'اكتب النص الجديد في أي خانة. اترك الخانة فاضية لاستعمال النص الأصلي (يظهر باهتاً داخل الخانة).'}),h('div',{class:'row'},rows.concat([save]))])}
 function general(){
-  var st=D.settings||{},data=Object.assign({name:'MT TIMES',tag:'',alert:'',xhandle:'',xurl:'',bg:'',logo:''},st);
+  var st=D.settings||{},data=Object.assign({name:'MT TIMES',tag:'',alert:'',xhandle:'',xurl:'',bg:'',logo:'',bgop:'',bgcolor:false,accent:''},st);
   var show=Object.assign({},st.show||{}),save=h('button',{class:'btn primary',text:'حفظ'});
   var checks=M.SECTIONS.map(function(s){var c=h('input',{type:'checkbox',id:'sh-'+s[0]});c.checked=show[s[0]]!==false;c.addEventListener('change',function(){show[s[0]]=c.checked});return h('label',{class:'ck'},[c,s[1]])});
-  save.addEventListener('click',function(){saveSettings(function(d){['name','tag','alert','xhandle','xurl','logo'].forEach(function(k){d[k]=(data[k]||'').toString().trim()});d.show=show},save)});
+  save.addEventListener('click',function(){saveSettings(function(d){['name','tag','alert','xhandle','xurl','logo','bg'].forEach(function(k){d[k]=(data[k]||'').toString().trim()});d.bgop=data.bgop===''?'':Number(data.bgop);d.bgcolor=!!data.bgcolor;d.accent=data.accent||'';d.show=show},save)});
   return h('div',{class:'rows'},[h('div',{class:'row'},[
     fieldEl(['name','اسم الموقع'],data,'g-'),fieldEl(['tag','وصف قصير تحت العنوان (اتركه فاضي لإخفائه)'],data,'g-'),
     fieldEl(['alert','تنبيه عاجل (يظهر أعلى الموقع، اتركه فاضي لإخفائه)'],data,'g-'),
     fieldEl(['xhandle','اسم حساب X الظاهر (مثل @mttimes_)'],data,'g-'),fieldEl(['xurl','رابط حساب X (https://)'],data,'g-'),
-    fieldEl(['logo','الشعار','media','img',600],data,'g-'),
+    fieldEl(['logo','الشعار (يظهر بالأعلى وكأيقونة الصفحة)','media','img',600],data,'g-'),
+    fieldEl(['bg','خلفية الموقع (صورة عريضة، اتركها فاضية للخلفية الأصلية)','media','img',2200],data,'g-'),
+    h('label',{},['قوة الخلفية (0 يخفيها، 100 كاملة)',(function(){var r=h('input',{type:'range',id:'g-bgop',min:'0',max:'100',value:String(data.bgop===''?46:data.bgop)});r.addEventListener('input',function(){data.bgop=r.value});if(data.bgop==='')data.bgop=46;return r})()]),
+    fieldEl(['bgcolor','خلفية بألوانها الأصلية (بدل الأبيض والأسود)','check'],data,'g-'),
+    h('label',{},['لون الموقع الأساسي (الأزرار والتمييز)',(function(){var c=h('input',{type:'color',id:'g-accent',value:data.accent||'#ff8a1f'});c.addEventListener('input',function(){data.accent=c.value});return h('div',{class:'acts'},[c,h('button',{class:'btn sm',type:'button',text:'اللون الأصلي',onclick:function(){data.accent='';c.value='#ff8a1f'}})])})()]),
     h('div',{class:'rows',style:'gap:10px'},[h('b',{text:'الأقسام الظاهرة في الصفحة الرئيسية'})].concat(checks)),h('div',{class:'acts'},[save])])]);
 }
 var HELP={live:'شغّل «يبث الآن» قدام الاسم ويظهر في الموقع خلال حوالي 30 ثانية.',creators:'اضغط على اسم المبدع لتعديل رابط كيك وحساب X وصورته أو إخفائه.',
