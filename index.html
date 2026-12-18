@@ -8,14 +8,14 @@
 <title>لوحة تحكم MT TIMES</title>
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body style="padding-bottom:40px"><script>document.documentElement.classList.add("js")</script>
 <div id="app"><main class="wrap" id="root"></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="lib.js?v=14"></script>
-<script src="scenes.js?v=14"></script>
+<script src="lib.js?v=15"></script>
+<script src="scenes.js?v=15"></script>
 <script>
 (function(){
 'use strict';
@@ -306,14 +306,15 @@ function textsTab(){
   save.addEventListener('click',function(){var out={};Object.keys(t).forEach(function(k){if((t[k]||'').trim())out[k]=t[k].trim()});saveSettings(function(data){data.t=out},save)});
   return h('div',{class:'rows'},[h('p',{class:'muted2',text:'اكتب النص الجديد في أي خانة. اترك الخانة فاضية لاستعمال النص الأصلي (يظهر باهتاً داخل الخانة).'}),h('div',{class:'row'},rows.concat([save]))])}
 function general(){
-  var st=D.settings||{},data=Object.assign({name:'MT TIMES',tag:'',alert:'',xhandle:'',xurl:'',bg:'',logo:'',bgop:'',bgcolor:false,accent:''},st);
+  var st=D.settings||{},data=Object.assign({name:'MT TIMES',tag:'',alert:'',xhandle:'',xurl:'',bg:'',logo:'',bgop:'',bgcolor:false,accent:'',tipurl:''},st);
   var show=Object.assign({},st.show||{}),save=h('button',{class:'btn primary',text:'حفظ'});
   var checks=M.SECTIONS.map(function(s){var c=h('input',{type:'checkbox',id:'sh-'+s[0]});c.checked=show[s[0]]!==false;c.addEventListener('change',function(){show[s[0]]=c.checked});return h('label',{class:'ck'},[c,s[1]])});
-  save.addEventListener('click',function(){saveSettings(function(d){['name','tag','alert','xhandle','xurl','logo','bg'].forEach(function(k){d[k]=(data[k]||'').toString().trim()});d.bgop=data.bgop===''?'':Number(data.bgop);d.bgcolor=!!data.bgcolor;d.accent=data.accent||'';d.show=show},save)});
+  save.addEventListener('click',function(){saveSettings(function(d){['name','tag','alert','xhandle','xurl','logo','bg','tipurl'].forEach(function(k){d[k]=(data[k]||'').toString().trim()});d.bgop=data.bgop===''?'':Number(data.bgop);d.bgcolor=!!data.bgcolor;d.accent=data.accent||'';d.show=show},save)});
   return h('div',{class:'rows'},[h('div',{class:'row'},[
     fieldEl(['name','اسم الموقع'],data,'g-'),fieldEl(['tag','وصف قصير تحت العنوان (اتركه فاضي لإخفائه)'],data,'g-'),
     fieldEl(['alert','تنبيه عاجل (يظهر أعلى الموقع، اتركه فاضي لإخفائه)'],data,'g-'),
     fieldEl(['xhandle','اسم حساب X الظاهر (مثل @mttimes_)'],data,'g-'),fieldEl(['xurl','رابط حساب X (https://)'],data,'g-'),
+    fieldEl(['tipurl','رابط الدعم (Ko-fi أو Buy Me a Coffee أو PayPal.me أو أي رابط تبرع). اتركه فاضي لإخفاء الدعم','text'],data,'g-'),
     fieldEl(['logo','الشعار (يظهر بالأعلى وكأيقونة الصفحة)','media','img',600],data,'g-'),
     fieldEl(['bg','خلفية الموقع (صورة عريضة، اتركها فاضية للخلفية الأصلية)','media','img',2200],data,'g-'),
     h('label',{},['قوة الخلفية (0 يخفيها، 100 كاملة)',(function(){var r=h('input',{type:'range',id:'g-bgop',min:'0',max:'100',value:String(data.bgop===''?46:data.bgop)});r.addEventListener('input',function(){data.bgop=r.value});if(data.bgop==='')data.bgop=46;return r})()]),
